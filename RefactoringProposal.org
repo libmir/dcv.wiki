@@ -2,7 +2,7 @@
 
 * Introduction
 
-These guidelines correspond to ongoing conversations originating in issues #87 #64 etc.
+These guidelines correspond to ongoing conversations originating in issues [[https://github.com/libmir/dcv/issues/87][#87]] [[https://github.com/libmir/dcv/issues/64][#64]] etc.
 
 As previously discussed, major refactoring bullet points would be:
 
