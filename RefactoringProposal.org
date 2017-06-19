@@ -1,4 +1,6 @@
-* DCV Refactoring Proposal
+#+TITLE: DCV Refactoring Proposal
+
+* Introduction
 
 These guidelines correspond to ongoing conversations originating in issues #87 #64 etc.
 
@@ -10,7 +12,7 @@ As previously discussed, major refactoring bullet points would be:
 - strongly formulated error handling techniques used thought the library
 - introduce =option= parameter over individual parameters
 
-Implementation status:
+* Implementation Status
 
 |              | dcv.core.image.Image | solid API       | Common Types    | Error Handling  | Option Params   |
 |--------------+----------------------+-----------------+-----------------+-----------------+-----------------|
@@ -19,14 +21,14 @@ Implementation status:
 | status       | n/a                  | n/a             | n/a             | n/a             | n/a             |
 
 
-** Removal of the dcv.core.image.Image
+* Removal of the dcv.core.image.Image
 
 Motivation behind this point is to achieve more type safe and self-documenting code,
 and potentially to avoid runtime overhead introduced by using runtime info on
 data type contained in the =Image= container. Also, the existence of such type in
 the library API introduces ambiguity of the "First Class Type" in the library.
 
-*** Current example of the API
+** Current example of the API
 
 Code that would probably mostly be affected by this change is =dcv.io= package. Due
 to the runtime-morphable data type, dcv client code doesn't need to define the expected
@@ -53,7 +55,7 @@ and metadata holder for the image IO. But, being formulated as nearly complete i
 representation type, it can be confusing for users that this class should be used
 throughout the library instead of =mir.ndslice.Slice=.
 
-*** Proposal
+** Proposition
 
 If =Image= is to be removed, =Slice= would probably become the data reciever type,
 and =imread= should be templated:
@@ -87,15 +89,14 @@ After the interpretation of the metadata, user can cast (reinterpret) and reshap
 the returned =Slice= value to fit the image actual format. This variant is obviously
 much less safe, but offers the same functionality as the current solution with the =Image=.
 
-
-** Solid design of the High-Level algorithms
+* Solid design of the High-Level algorithms
 
 This point implies the need for more extensible code in the library. If rules of the API
 design are well defined, users are much easier accustomed to it. It is also much easier
 for potential contributors to build new modules in the library (such as *Feature Matching*,
 *Optical Flow*, *Stereo* etc.).
 
-*** Current state
+** Current state
 
 Present design can be observed in following packages:
 - dcv.tracking.opticalflow
@@ -113,7 +114,7 @@ So, options are:
 - =template mixin= basis
 - what else?
 
-** Introduction of Common types in the library
+* Introduction of Common types in the library
 
 The idea is to implement common types used throughout the library - =Point=, =Size=, =Rectangle= etc.
 to boost type safety and self-documentation of the code:
@@ -128,7 +129,44 @@ to boost type safety and self-documentation of the code:
   Slice!(Contiguous, [2], V*) gaussian(V = double)(V sigma, Dim dim) pure
 #+END_SRC
 
-*** Implementation
+* Error Handling
+
+The inspiration of this bullet point comes from the =imwrite= function:
+
+#+BEGIN_SRC d
+  bool imwrite(in string path, size_t width, size_t height, ImageFormat format, BitDepth depth, ubyte[] data);
+#+END_SRC
+
+The idea is to avoid C-ish error handling with =bool= and =int= return types, and rather use "modern" solutions.
+
+** Solutions
+
+**** Throwing
+
+@timotheecour suggests we should not run from the exception handling, especially for =non-@nogc=, and not performant
+critical calls.
+
+**** Nullable
+
+There's maybe one more option to be considered: using the =Optional= values (e.g. Alexandescu's =Expected=,
+or =std.typecons.Nullable= from Phobos). This strategy would allow unified error handling for all code -
+=non-@nogc= and =@nogc= alike.
 
 
+* Option Parameters
 
+Idea is to wrap multiple function parameters into (option) packs. Example given by @timotheecour:
+
+#+BEGIN_SRC d
+  struct radialKernelOption(T){
+    size_t radius;
+    T foreground = 1;
+    T background = 0;
+  }
+  Slice!(Contiguous, [2], T*) radialKernel(T)(radialKernelOption option);
+#+END_SRC
+
+Again, this empowers the self-documentation of the code, but also is much easier to
+extend without the API breakage.
+
+This strategy could be utilized practically anywhere and everywhere in the library.
